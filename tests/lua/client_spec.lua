@@ -219,6 +219,23 @@ scenario(function()
     check('stop after a finished lookup: player not teleported back', env.ped.coords.x == 1 and env.ped.coords.z == 3)
 end)
 
+-- A point snapped on the grid comes as an integer: a native reads a negative one as an invalid position (game crash)
+scenario(function()
+    local env = load()
+    local whole = {}
+    local move = _G.SetEntityCoords
+    _G.SetEntityCoords = function(ped, x, y, z)
+        for _, n in ipairs({ x, y, z }) do if math.type(n) ~= 'float' then whole[#whole + 1] = n end end
+        move(ped, x, y, z)
+    end
+    env.callNui('getPointZ', { x = -1650, y = -2900 })
+    env.tick(20000)
+    check('ground Z of a point on the grid: floats only', #whole == 0)
+    env.callNui('viewZone', { points = SQUARE, groundZ = -5, thickness = 20 })
+    env.tick(5)
+    check('viewer of a zone with a whole ground Z: floats only', #whole == 0)
+end)
+
 -- 3. onResourceStop during the viewer camera
 scenario(function()
     local env = load()

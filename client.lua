@@ -568,6 +568,10 @@ RegisterNUICallback('getPointZ', function(data, cb)
         return
     end
 
+    -- Fork patch: floats, never integers. A point snapped on the grid comes as an integer, that a native reads as an
+    -- invalid position when it is negative: the game crashes (« Pool Full, Size == 256 »).
+    x, y = x + 0.0, y + 0.0
+
     GetGroundZAtPositionAsync(x, y, function(groundZ, actualX, actualY)
         cb({
             z = groundZ,
@@ -580,8 +584,9 @@ end)
 --- NUI Callback for viewing a zone in 3D
 RegisterNUICallback('viewZone', function(data, cb)
     local points = data.points
-    local groundZ = data.groundZ or 0
-    local thickness = data.thickness or 150
+    -- Fork patch: floats, never integers (see getPointZ)
+    local groundZ = (data.groundZ or 0) + 0.0
+    local thickness = (data.thickness or 150) + 0.0
     local zoneName = data.zoneName or 'preview'
 
     if not points or #points < 3 then
